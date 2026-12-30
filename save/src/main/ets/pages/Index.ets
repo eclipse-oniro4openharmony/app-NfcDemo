@@ -21,6 +21,7 @@ struct Index {
   @State selectedCardName: string = 'Bank Card';
   @State apduReceived: string = 'Waiting for reader...'; // 新增：显示APDU接收状态
   @State lastApduTime: string = '';  // 新增：最后一次APDU接收时间
+  @StorageProp('lastApduStatus') @Watch('updateReaderDetection') lastApduStatus: string = '';
   @State aidList: string[] = [
     'A0000000031010'
   ];
@@ -52,20 +53,19 @@ struct Index {
     // DO NOT call subscribeToAPDU() here - SaveAbility will do it in onForeground
     // Multiple callback registrations or subscriptions will cause conflicts
     
-    // Monitor AppStorage for APDU status updates (UI update without callback conflict)
-    setInterval(() => {
-      let status = AppStorage.get<string>('lastApduStatus') ?? '';
-      if (status.includes('Response') && !this.apduReceived.includes('Reader detected')) {
-        let now = new Date();
-        this.lastApduTime = now.getHours().toString().padStart(2, '0') + ':' + 
-                            now.getMinutes().toString().padStart(2, '0') + ':' + 
-                            now.getSeconds().toString().padStart(2, '0');
-        this.apduReceived = '✅ Reader detected! Response sent!';
-        hilog.info(0x0000, TAG, 'APDU response detected - UI updated');
-      }
-    }, 50); // Check every 50ms
-    
+    this.updateReaderDetection();
     this.updateStatus();
+  }
+
+  private updateReaderDetection(): void {
+    if (this.lastApduStatus.includes('Response') && !this.apduReceived.includes('Reader detected')) {
+      const now: Date = new Date();
+      this.lastApduTime = now.getHours().toString().padStart(2, '0') + ':' +
+                          now.getMinutes().toString().padStart(2, '0') + ':' +
+                          now.getSeconds().toString().padStart(2, '0');
+      this.apduReceived = '✅ Reader detected! Response sent!';
+      hilog.info(0x0000, TAG, 'APDU response detected - UI updated');
+    }
   }
 
   onPageShow(): void {
